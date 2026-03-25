@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>极简相册</title>
+<style>
+/* 变量定义：更现代的配色方案 */
+:root {
+--bg-color: #f8fafc;
+--card-bg: #ffffff;
+--text-main: #1e293b;
+--text-muted: #64748b;
+--accent: #6366f1; /* 靛蓝色 */
+--radius: 16px;
+--shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+--shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+color: var(--text-main);
+margin: 0;
+background:#DBF3F4;
+
+}
+
+.container {
+
+
+}
+.container .headerz {
+width:100%;
+height:45px;
+background:#51087E ;
+font-size:20px;
+padding:10px;
+color:white;
+font-weight:500;
+text-align: left;
+
+}
+header {
+margin-bottom: 32px;
+text-align: left;
+}
+
+h2 {
+font-size: 2rem;
+font-weight: 800;
+letter-spacing: -0.025em;
+margin: 0;
+background: linear-gradient(45deg, var(--text-main), var(--accent));
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+
+/* 列表项样式 */
+#item-list {
+
+height:600px;
+
+overflow-y:auto;
+}
+
+.list-item {
+background: var(--card-bg);
+
+
+height:55px;
+
+display: flex;
+justify-content: space-between;
+align-items: center;
+cursor: pointer;
+transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+
+border-bottom: 1px solid rgba(0,0,0,0.2);
+}
+
+.list-item.show {
+
+
+}
+
+.list-item:hover {
+
+border-color: var(--accent);
+}
+
+.list-item .title {
+margin-left:12px;
+font-size: 16px;
+font-weight: 400;
+color: var(--text-main);
+text-transform: capitalize;
+}
+
+.list-item .icon {
+width: 24px;
+height: 24px;
+stroke: var(--text-muted);
+transition: stroke 0.3s;
+}
+
+.list-item:hover .icon {
+stroke: var(--accent);
+}
+
+/* 详情覆盖层 */
+#detail-overlay {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: var(--bg-color);
+z-index: 1000;
+
+display: none;
+flex-direction: column;
+}
+
+#detail-overlay.active {
+display:block;
+}
+
+.overlay-header #overlay-title{
+margin-left:10px;
+font-weight: 600; 
+font-size: 16px;
+}
+.overlay-header {
+height:50px;
+display: flex;
+align-items: center;
+background: rgba(255, 255, 255, 0.8);
+backdrop-filter: blur(10px); /* 毛玻璃效果 */
+border-bottom: 1px solid rgba(0,0,0,0.15);
+position: sticky;
+top: 0;
+}
+#overlay-content-main{
+background:#fff5f7;
+margin:auto;
+width:350px;
+height:610px;
+}
+.back-btn {
+background: #eee;
+border: none;
+width: 40px;
+height: 40px;
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+margin-left: 8px;
+transition: background 0.2s;
+}
+
+.back-btn:hover {
+background: #e2e8f0;
+}
+
+.overlay-content {
+
+flex: 1;
+padding: 40px 24px;
+overflow-y: auto;
+}
+
+.placeholder-image {
+width: 100%;
+height: 200px;
+background: #e2e8f0;
+border-radius: var(--radius);
+margin-bottom: 24px;
+display: flex;
+align-items: center;
+justify-content: center;
+color: var(--text-muted);
+font-style: italic;
+}
+
+/* 示例辅助 CSS */
+#overlay-content-main {
+display: grid;
+grid-template-columns:auto auto auto;
+grid-template-rows:auto auto auto auto;
+align-content:flex-start;
+/* 每行两列，平分宽度 */
+gap: 10px;  /*图片之间的间距 */
+padding: 15px;
+}
+
+.album-item {
+width:auto;
+
+position: relative;
+
+-webkit-tap-highlight-color: transparent;
+
+transition: transform 0.3s ease;
+/* 配合你的毛玻璃效果，可以加一点背景或边框 */
+}
+
+.album-item:hover {
+/* 悬停微动感 */
+}
+
+.album-item img {
+width: 100%;
+height: auto;
+display: block;
+aspect-ratio: 1;          /* 建议统一比例，图片看起来更整齐；可改成 auto 如果不想裁剪 */
+object-fit: cover;
+
+}
+
+
+.modal {
+display: none;
+position: fixed;
+inset: 0;
+z-index: 1000;
+background: #DBF3F4;
+backdrop-filter: blur(10px);
+
+}
+
+.modal-content {
+
+position: absolute ;
+width: 380px;
+height: auto;
+background:white;
+object-fit: contain;
+
+}
+
+.modal-close {
+position: absolute;
+top: 20px;
+right: 25px;
+color: #000;
+width:30px;
+height:30px;
+line-height: 30px;
+font-size: 28px;
+font-weight: bold;
+border-radius: 50%;
+background:white;
+cursor: pointer;
+text-align: center;
+
+z-index: 10;
+}
+
+.modal-close:hover {
+color: #ff5555;
+}
+
+.modal-desc-left {
+position: absolute;
+top: 20px;
+left: 25px;
+max-width: 45%;
+padding: 12px 16px;
+background: rgba(0,0,0,0.65);
+backdrop-filter: blur(6px);
+border-radius: 8px;
+color: #f0f0f0;
+font-size: 1.05em;
+line-height: 1.45;
+z-index: 5;
+pointer-events: none;
+}
+/*
+---------------------------------------------------------------------------------
+*/
+.div_save {
+position:relative;
+left:4px;
+/* 基础定位与间距 */
+padding: 8px 8px;
+font-size: 14px;
+font-weight: 600;
+cursor: pointer;
+border: none;
+border-radius: 8px;
+
+/* 颜色与阴影 */
+background-color: #007AFF;
+color: white;
+
+
+/* 动画过渡 */
+transition: all 0.2s ease;
+}
+
+/* 悬停效果 */
+.div_save:hover {
+background-color: #0056b3;
+transform: translateY(-1px);
+
+
+}
+
+/* 点击反馈 */
+.div_save:active {
+transform: translateY(0);
+background-color: #004494;
+}
+
+.div_position {
+position:relative;
+margin:10px;
+
+cursor: pointer;
+border: none;
+
+width: 32px;
+height: 32px;
+margin-left: 10px;
+flex: 0 0 35px; 
+border-radius: 8px;
+border: 2px solid transparent;
+background: #333;
+display: flex;
+align-items: center;
+justify-content: center;
+/* 动画过渡 */
+
+}
+.div_upload , .div_download{
+position:relative;
+margin:1px;
+
+cursor: pointer;
+border: none;
+
+width: 32px;
+height: 32px;
+margin-left: 4px;
+flex: 0 0 35px; 
+border-radius: 8px;
+border: 2px solid transparent;
+background: #333;
+display: flex;
+align-items: center;
+justify-content: center;
+/* 动画过渡 */
+
+}
+
+/*
+---------------------------------------------------------------------------------
+*/
+.img-input-desc {
+/* 布局与间距 */
+display: block;
+width: 100%;
+margin-top: 8px;
+padding: 6px 10px;
+
+/* 文字样式 */
+font-size: 0.9em;
+color: var(--text-main, #333); /* 优先使用变量，否则用深色 */
+
+/* 视觉样式 */
+background-color: var(--bg-subtle, #f5f5f5);
+border: 1px solid transparent; /* 默认无边框感 */
+border-radius: 6px;
+outline: none;
+
+/* 动画过渡 */
+transition: all 0.2s ease-in-out;
+box-sizing: border-box; /* 确保 padding 不撑开宽度 */
+}
+
+/* 悬停状态：显示浅色边框 */
+.img-input-desc:hover {
+background-color: var(--bg-hover, #eeeeee);
+border-color: #ddd;
+}
+
+/* 聚焦状态：高亮边框 */
+.img-input-desc:focus {
+background-color: #fff;
+border-color: #007AFF; /* 经典的蓝色高亮 */
+box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+/* 占位符颜色 */
+.img-input-desc::placeholder {
+color: var(--text-muted, #999);
+font-style: italic;
+}
+
+
+/* 使用类名后缀 -position 防止冲突 */
+.sense-position {
+position: absolute;
+top: 0px;
+right: 8px;
+height:95px;
+width:160px;
+
+/* 既然你用了 pink，我把它调得更有高级感一些（半透明深粉） */
+background: #9c27b0; 
+backdrop-filter: blur(10px);
+-webkit-backdrop-filter: blur(10px);
+border-radius: 8px;
+
+
+visibility: hidden;
+opacity: 0;
+
+transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28); /* 稍微带点弹性的动画 */
+z-index: 99999;
+
+}
+
+/* 激活状态 */
+.sense-position.active-position {
+visibility: visible;
+opacity: 1;
+
+}
+
+
+
+.row2{
+position: relative ;
+margin-top:2px;
+border-radius: 8px;
+height:42px;
+width:160px;
+background: #9c27b0; 
+display: flex;
+align-items: center;
+gap: 0px;
+padding: 1px 8px 1px 14px;
+border-top:0px solid white ;
+}
+.row1{
+position:relative;
+
+margin-top:10px;
+margin-left:10px;
+width:100px;
+height:30px;
+border-radius: 4px;
+border:0px solid white ;
+color:#fff;
+display:flex;
+align-items: center;
+padding-left:8px;
+}
+
+/* 输入框后缀 */
+.input-position {
+
+width: 80px; /* 稍微加宽一点 */
+padding: 10px;
+border-radius: 4px;
+transition: 0.2s;
+
+background: transparent;
+
+border:2px solid white ;
+
+border-right: none;
+border-radius: 4px 0 0 4px;
+color: #fff;
+font-size: 15px;
+outline: none;
+font-weight:500;
+padding: 6px 0;
+
+}
+
+/* 按钮后缀 */
+.btn-position {
+
+
+transition: 0.2s;
+
+background: transparent;
+color: #fff;
+border: none;
+border-radius: 4px;
+border-radius: 0px 8px 8px 0px;
+border: 2px solid white;
+border-left: 1px dashed white;
+padding: 7px 14px;
+font-size: 13px;
+font-weight: 500;
+cursor: pointer;
+
+
+}
+.btn-position:hover { 
+background: #000;
+cursor: pointer;
+-webkit-tap-highlight-color: transparent;
+
+}
+
+/* 关闭图标后缀 */
+.close-position {
+position: absolute ;
+top:10px;
+right:10px;
+cursor: pointer;
+
+
+margin-left: 26px;
+
+color: #fff;
+cursor: pointer;
+font-size: 18px;
+font-weight:600;
+}
+.close-position:hover { color: #ff4d4f; 
+cursor: pointer;
+-webkit-tap-highlight-color: transparent;
+}
+
+.lie_here{
+  position: absolute ;
+  bottom:10px;
+  right:0px;
+  color:red;
+  font-size:10px;
+  
+}
+#fileInput{
+display:none;
+}
+
+
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div class="headerz"> Gallery </div>
+<div id="item-list"></div>
+</div>
+
+<div id="detail-overlay">
+<div class="overlay-header" id="overlay-headerz">
+<button class="back-btn" onclick="closeDetail()">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+</button>
+<span id="overlay-title" >Title</span>
+</div>
+<div class="overlay-content" id="overlay-content-main">
+
+</div>
+</div>
+
+<div id="image-modal" class="modal">
+<span class="modal-close">×</span>
+<img class="modal-content" id="modal-img" alt="放大图片">
+<div class="modal-desc-left" id="modal-desc"></div>
+</div>
+
+
+<div id="sensebox-position" class="sense-position">
+<div id="closeBtn-position" class="close-position">×</div>
+
+<div class="row1" id="row1_display" >
+display
+</div>
+
+<div class="row2">
+<input type="text" id="input-position-id" class="input-position" autofocus placeholder="">
+<button id="submitBtn-position" class="btn-position">OK</button>
+</div>
+</div>
+
+<script>
+// html-tag-js@1.1.41 - 可读版（单个函数 + 扩展）
+function tag(element, props = {}) {
+// 如果第二个参数是字符串，自动转为 innerHTML
+if (typeof props === "string") {
+props = { innerHTML: props };
+}
+
+// 支持函数组件（高级用法）
+if (typeof element === "function") {
+return element(props, arguments[2]);
+}
+
+// 如果传入已有 DOM 节点，直接返回
+if (element instanceof Node) {
+return element;
+}
+
+// 必须是字符串标签名
+if (typeof element !== "string") {
+throw new Error(`Invalid tag: ${typeof element}`);
+}
+
+const el = document.createElement(element);
+
+// 处理属性
+Object.keys(props).forEach(key => {
+let value = props[key];
+if (value === undefined) return;
+
+switch (key) {
+case "child":
+appendChild(el, value);
+break;
+
+case "children":
+if (!Array.isArray(value)) {
+throw new Error("children must be an array of Nodes");
+}
+value.flat().forEach(child => appendChild(el, child));
+break;
+
+case "attr":
+Object.keys(value).forEach(attrKey => {
+const attrVal = value[attrKey];
+if (attrVal !== undefined) el.setAttribute(attrKey, attrVal);
+});
+break;
+
+case "style":
+case "dataset":
+Object.keys(value).forEach(subKey => {
+const subVal = value[subKey];
+if (subVal !== undefined) el[key][subKey] = subVal;
+});
+break;
+
+case "ref":
+if (value && value.instanceOfRef) value.el = el;
+break;
+
+default:
+el[key] = value;
+}
+});
+
+return el;
+}
+
+// 辅助函数：追加子节点（支持字符串自动转文本）
+function appendChild(parent, child) {
+if (!(child instanceof Node)) {
+child = document.createTextNode(String(child));
+}
+// 支持响应式文本节点（tag.use）的 clone
+if (child instanceof Text && typeof child.clone === "function") {
+child = child.clone();
+}
+parent.append(child);
+}
+
+// === 内置扩展方法（与官方完全一致）===
+Object.defineProperties(tag, {
+get: {
+value: selector => document.querySelector(selector)
+},
+getAll: {
+value: selector => Array.from(document.querySelectorAll(selector))
+},
+parse: {
+value: html => {
+const div = document.createElement("div");
+div.innerHTML = html;
+return div.childElementCount === 1
+? div.firstElementChild
+: Array.from(div.children);
+}
+},
+text: {
+value: str => document.createTextNode(str)
+},
+use: {
+value: (initial = "") => {
+let value = initial;
+let isCloned = false;
+const node = document.createTextNode(initial);
+const clones = [node];
+
+Object.defineProperty(node, "value", {
+set: v => {
+value = v;
+clones.forEach(c => (c.textContent = v));
+},
+get: () => value
+});
+
+Object.defineProperty(node, "clone", {
+value: () => {
+if (!isCloned) {
+isCloned = true;
+return node;
+}
+const clone = node.cloneNode();
+clones.push(clone);
+return clone;
+}
+});
+
+return node;
+}
+}
+});
+
+// 自动全局暴露（浏览器环境）
+if (typeof window !== "undefined" && !window.tag) {
+window.tag = tag;
+}
+</script>
+
+<script>
+const items = [
+'screenshots', 'math', 'mess', 'measure', 'bad', 
+'trade', 'daoshu', 'electronic', 'androidx', 
+'assembly', 'outdoor'
+];
+// 1. 准备数据数组
+
+var indexy=0;
+
+const listContainer = document.getElementById('item-list');
+const overlay = document.getElementById('detail-overlay');
+
+
+
+// 2. 获取目标容器
+const overlaycontentmainz = document.getElementById('overlay-content-main');
+const modal = document.getElementById('image-modal');
+const closeBtn = document.querySelector('.modal-close');
+const modalImg = document.getElementById('modal-img');
+//---------------------------------------------------------------------------------
+
+/* ---------- 工具函数 ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const $$$ = s => document.getElementById(s);
+//  ---------------------------------------------------------------------------------
+
+class Draggable {
+constructor(element, options = {}) {
+
+
+this.dragStartTarget = options.dragStartTarget || element;
+this.enabled = true;
+this.started = false;
+this.startTime = 0;
+//this.cstmpick=$$$('cstm_pick');
+// this.startClientPos = { x: 0, y: 0 };
+//  this.isDragging = false;
+this.CLICK_TIME_THRESHOLD = 300; // 最大点击时间（ms）
+this.CLICK_DISTANCE_THRESHOLD = 10; // 最大移动距离（像素）
+
+this.startPoint = {
+x: 0,
+y: 0
+};
+this.newPos = {
+x: 0,
+y: 0
+};
+//joystick
+this.joystickCenterX=0;
+this.joystickCenterY=0;
+
+this.maxDistance = 50; // 摇杆最大移动距离（半径）
+this.moveSpeed = 0.1; // 目标 div 移动速度
+this.direction = {
+x: 0,
+y: 0
+};
+this.touchmoveCount = 0;
+
+this.pick_started = false;
+this.pick_startPoint= {
+x: 0,
+y: 0
+};
+this.pick_newPos= {
+x: 0,
+y: 0
+};
+this.translateX = 0; 
+this.translateY = 0;
+this.scale = 1;
+this.startX = 0;
+this.startY = 0;
+this.pinchPrevDist = null;
+this.pinchPrevMidX = 0;
+this.pinchPrevMidY = 0;
+
+// repair 
+this.onDragMove = (e) => this.onMove(e);
+this.onDragEnd = (e) => this.onUp(e);
+this.onJoystickMove = (e) => this.moveKnob(e);
+this.onJoystickEnd = (e) => this.endDrag(e);
+this.global_move = (e) => this.globalMove(e);
+this.global_end = (e) => this.globalEnd(e);
+this.shot_end = (e) => this.shotEnd(e);
+this._onDown = e => this.onDown(e);
+this.onPickMove = (e) => this.pickMove(e);
+this.onPickEnd = (e) => this.pickUp(e);
+this.attribute_end = (e) => this.attributeEnd(e);
+
+
+//  this.initEvents();
+
+
+}
+
+
+
+initEvents() {
+
+//this.isIn()
+//this.dragStartTarget.addEventListener('mousedown', (e) => this.onDown(e), false);
+document.addEventListener('touchstart', this._onDown, false);
+// 新增：点击事件监听
+//   this.element.addEventListener('click', (e) => this.onClick(e), false);
+}
+disableTouch() {
+if (this._onDown) {
+document.removeEventListener('touchstart', this._onDown, false);
+console.log('touchstart 已停用');
+}
+}
+enableTouch() {
+if (!this._onDown) {
+this._onDown = this.onDown.bind(this);
+}
+this.translateX = 7; 
+this.translateY = 0;
+this.scale = 1;
+this.startX = 0;
+this.startY = 0;
+this.pinchPrevDist = null;
+this.pinchPrevMidX = 0;
+this.pinchPrevMidY = 0;
+document.addEventListener('touchstart', this._onDown, false);
+}
+
+
+real_transform() {
+//img.style.transform
+//
+// modalImg.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.scale})`;
+//
+var xz=50;
+var yz=50;
+var scalez=1;
+modalImg.style.transformOrigin = "0 0"; // 或者 "top left"
+//modalImg.style.left = `${xz}px`;
+//modalImg.style.top = `${yz}px`;
+//modalImg.style.transform = `scale(${scalez})`;
+modalImg.style.transform = `translate(${this.translateX}px, ${this.translateY}px) scale(${this.scale})`;
+
+//---------------------------------------------------------------------------------
+
+
+
+// 创建循环：每 1000 毫秒（1秒）执行一次
+/*
+const zoomInterval = setInterval(() => {
+scalez += 0.1; // 递增 0.1
+
+// 更新 transform 样式
+//modalImg.style.transform = `scale(${scalez})`;
+modalImg.style.transform =`translate(0px, 0px) scale(${scalez})`;;
+
+// 可选：打印当前缩放值方便调试
+console.log(`当前缩放倍数: ${scalez.toFixed(1)}`);
+
+// 设置一个停止条件（例如达到 5 倍时停止），防止无限放大导致浏览器卡顿
+if (scalez >= 5.0) {
+clearInterval(zoomInterval);
+console.log("已达到最大缩放限制");
+}
+}, 1000);
+*/
+}
+
+
+onDown(e) {
+//alert(999)
+const {
+clientX,
+clientY
+} = e.touches[0];
+//     alert(clientX)
+
+
+this.startX = clientX;
+this.startY = clientY;
+
+if (!this.enabled) return;
+//alert(649) 
+if (this.enabled){
+
+//alert(777)
+e.preventDefault();
+
+document.addEventListener('touchmove',this.global_move,false);
+document.addEventListener('touchend',  this.global_end, false);
+
+}
+
+
+
+
+
+}
+
+//   globalMove
+
+globalMove(evt){
+evt.preventDefault();
+
+if (evt.touches.length === 1) {
+// 单指拖动（平移）——保持原有逻辑
+const dx = evt.touches[0].clientX - this.startX;
+const dy = evt.touches[0].clientY - this.startY;
+
+this.translateX += dx;
+this.translateY += dy;
+
+this.startX = evt.touches[0].clientX;
+this.startY = evt.touches[0].clientY;
+
+this.real_transform();
+
+} else if (evt.touches.length === 2) {
+// ==================== 核心算法：以手指中点为缩放中心 ====================
+const touch1 = evt.touches[0];
+const touch2 = evt.touches[1];
+
+const midX = (touch1.clientX + touch2.clientX) / 2;   // 当前手指中点（屏幕坐标）
+const midY = (touch1.clientY + touch2.clientY) / 2;
+const dist = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+
+if (this.pinchPrevDist === null) {
+// 第一次检测到双指，记录初始距离
+this.pinchPrevDist = dist;
+// 不需要记录 prevMid（公式直接使用当前 midX/midY）
+} else {
+const factor = dist / this.pinchPrevDist;                    // 缩放因子
+const oldScale = this.scale;
+const newScale = Math.max(0.001, Math.min(10000, oldScale * factor)); // 限制范围
+
+// ====================== 关键公式 ======================
+// 让缩放中心（midX, midY）在屏幕上保持不动
+// r = newScale / oldScale
+// newTx = px - (px - oldTx) * r
+const r = newScale / oldScale;
+const newTx = midX - (midX - this.translateX) * r;
+const newTy = midY - (midY - this.translateY) * r;
+
+this.translateX = newTx;
+this.translateY = newTy;
+this.scale = newScale;
+
+this.real_transform();
+
+// 调试显示（可删）
+// displayz.innerHTML = `中点: ${midX.toFixed(0)},${midY.toFixed(0)}<br>倍数: ${newScale.toFixed(2)}`;
+}
+
+// 更新上一次距离
+this.pinchPrevDist = dist;
+}
+}
+globalEnd(evt){
+document.removeEventListener('touchmove',  this.global_move, false);
+
+this.pinchPrevDist=null
+this.pinchPrevMidX=null;
+this.pinchPrevMidY=null;
+// scale=1
+// alert(3737)
+
+
+}
+
+
+//---------------------------------------------------------------------------------
+
+
+
+
+
+}//Class about movement 
+//alert(2)
+let draggable = new Draggable();
+//---------------------------------------------------------------------------------
+
+class DBManager {
+constructor(dbName, storeName) {
+this.dbName = dbName;
+this.storeName = storeName;
+this.db = null;
+}
+
+// 初始化数据库
+async init(storeNames) { // 传入 ['math', 'screenshots', ...]
+return new Promise((resolve, reject) => {
+// 增加版本号以触发 upgradeneeded（如果增加了新分类）
+const request = indexedDB.open(this.dbName, 2); 
+//alert(2)
+request.onupgradeneeded = (e) => {
+  alert("onupgradeneeded")
+const db = e.target.result;
+
+storeNames.forEach(name => {
+if (!db.objectStoreNames.contains(name)) {
+const objectStore = db.createObjectStore(name, { keyPath: "id", autoIncrement: true ,unique: true });
+//objectStore.createIndex("pos_index", "position", { unique: false });
+
+  
+}
+});
+};
+
+request.onsuccess = (e) => {
+ // alert(1)
+this.db = e.target.result;
+resolve(this.db);
+};
+request.onerror = (e) => reject(e.target.error);
+});
+}
+
+
+
+
+/**
+ * 获取指定 store 的所有数据
+ * @param {string} storeName - 数据库表名 (如 'math', 'screenshots')
+ */
+async getAllFromStore(storeName) {
+   
+    // 确保数据库已初始化
+    if (!this.db) throw new Error("数据库未连接");
+    
+    // 检查该 store 是否存在于当前数据库中
+    if (!this.db.objectStoreNames.contains(storeName)) {
+        console.warn(`Store "${storeName}" 不存在`);
+        return [];
+    }
+
+    const transaction = this.db.transaction([storeName], "readonly");
+    const store = transaction.objectStore(storeName);
+
+    return new Promise((resolve, reject) => {
+        const request = store.getAll();
+        request.onsuccess = (e) => {
+          let data = e.target.result;
+                // 核心：按 position 排序，如果没有 position 则排在最后
+                data.sort((a, b) => (a.position || 0) - (b.position || 0));
+                resolve(data);
+          
+        };
+        request.onerror = (e) => reject(e.target.error);
+    });
+}
+
+
+
+
+async exportBackup() {
+    if (!this.db) throw new Error("数据库未连接");
+
+    // 1. 获取数据库中所有的表名
+    const allStoreNames = Array.from(this.db.objectStoreNames);
+    const backupData = {};
+
+    // 2. 遍历每个表，读取数据
+    // 使用 Promise.all 并行读取，效率更高
+    await Promise.all(allStoreNames.map(async (name) => {
+        const data = await this.getAllFromStore(name);
+        backupData[name] = data;
+    }));
+
+    // 3. 将完整对象转换为 JSON Blob
+    const json = JSON.stringify(backupData, null, 2);
+    //alert(json) 
+    return new Blob([json], { type: "application/json" });
+}
+
+
+async importAllAlbums(allData) {
+const keys = Object.keys(allData);
+
+// 1. 开启一个包含所有相关 store 的事务
+const transaction = this.db.transaction(keys, "readwrite");
+
+return new Promise((resolve, reject) => {
+keys.forEach(key => {
+const store = transaction.objectStore(key);
+const dataArray = allData[key];
+
+dataArray.forEach(item => {
+// 确保数据是干净的副本，并添加时间戳
+const newItem = { ...(item)};
+//alert(JSON.stringify(newItem))
+
+store.add(newItem);
+});
+});
+
+transaction.oncomplete = () => {
+console.log("所有分类数据导入成功！");
+resolve(true);
+};
+transaction.onerror = (e) => reject(e.target.error);
+});
+}
+// 删除整个数据库
+async deleteDatabase() {
+    return new Promise((resolve, reject) => {
+        // 1. 如果当前有打开的连接，必须先关闭，否则删除操作会一直 pending
+        if (this.db) {
+            this.db.close();
+            this.db = null;
+        }
+
+        // 2. 调用删除请求
+        const request = indexedDB.deleteDatabase(this.dbName);
+
+        request.onsuccess = () => {
+            console.log(`数据库 ${this.dbName} 已成功删除`);
+            resolve(true);
+        };
+
+        request.onerror = (e) => {
+            console.error("删除数据库失败:", e.target.error);
+            reject(e.target.error);
+        };
+
+        request.onblocked = () => {
+            // 如果其他标签页也打开了该数据库，会触发此回调
+            console.warn("删除操作被阻塞：请关闭其他打开了该数据库的标签页。");
+        };
+    });
+}
+
+
+async moveItem(storeName, itemId, targetIndex) {
+  // 1. 获取当前最新且有序的列表
+  const list = await this.getAllFromStore(storeName);
+  
+  // 确保所有项都有初始 position (防止旧数据干扰)
+  list.forEach((item, i) => {
+      if (item.position === undefined) item.position = (i + 1) * 1000;
+  });
+
+  const movingItem = list.find(item => item.id === itemId);
+  
+  if (!movingItem) return;
+
+  // 2. 排除掉当前移动项后的参考列表
+  //
+  const refList = list.filter(item => item.id !== itemId);
+
+  let newPos;
+  if (targetIndex <= 0) {
+      // 移到开头：第一个元素位置的一半
+      newPos = refList.length > 0 ? refList[0].position / 2 : 1000;
+  } else if (targetIndex >= refList.length) {
+      // 移到末尾：最后一个元素位置 + 1000
+      newPos = refList[refList.length - 1].position + 1000;
+  } else {
+      // 移到中间：(前一个 + 后一个) / 2
+      const prev = refList[targetIndex - 1].position;
+      const next = refList[targetIndex].position;
+      newPos = (prev + next) / 2;
+  }
+
+  // 3. 更新到数据库
+  movingItem.position = newPos;
+//  alert(JSON.stringify(newPos))
+  const transaction = this.db.transaction([storeName], "readwrite");
+  transaction.objectStore(storeName).put(movingItem);
+
+  return new Promise((resolve) => {
+    transaction.oncomplete = () => resolve(newPos);
+     // transaction.oncomplete = () => resolve(true);
+  });
+}
+
+async updateAll(storeName, dataArray) {
+    if (!this.db) throw new Error("数据库未连接");
+    
+    // 1. 开启读写事务
+    const transaction = this.db.transaction([storeName], "readwrite");
+    const store = transaction.objectStore(storeName);
+
+    return new Promise((resolve, reject) => {
+        // 2. 整个事务成功的回调
+        transaction.oncomplete = () => {
+            resolve({ success: true, count: dataArray.length });
+        };
+
+        // 3. 整个事务失败的回调（任何一个 put 失败都会触发）
+        transaction.onerror = (e) => {
+            reject(e.target.error);
+        };
+
+        // 4. 循环执行 put 操作
+        // 注意：put 是异步发出的，但它们会按顺序排队进入事务队列
+        for (const item of dataArray) {
+            try {
+                store.put(item);
+            } catch (err) {
+                // 处理无效数据导致的同步错误（如 DataError）
+                reject(err);
+                break;
+            }
+        }
+    });
+}
+
+
+}
+
+var manager = new DBManager("MyPhotoDB");
+
+ manager.init();
+
+
+//const modalDesc = document.getElementById('modal-desc');
+
+
+
+function renderAlbum(data) {
+// 遍历数据
+//data.forEach((group,indexz) => {
+data.forEach((item,indexz) => {
+// 创建一个包装容器
+const itemWrapper = document.createElement('div');
+itemWrapper.className = 'album-item'; // 方便设置样式
+itemWrapper.dataset.id = item.id; 
+itemWrapper.dataset.positionz = indexz;
+itemWrapper.dataset.dbpositionz = item.position;
+// 构建内部 HTML 结构
+itemWrapper.innerHTML = `
+<img src="${item.imgpath}" alt="${item.desc}" class="album-img" >
+<input type="text"  class="img-input-desc" value="${item.desc}" >
+<span class="lie_here">${indexz}</span>
+
+`;
+const imgEle = itemWrapper.querySelector('.album-img');
+
+
+// 将生成的元素添加到页面容器中
+overlaycontentmainz.appendChild(itemWrapper);
+});
+//})
+}
+
+function renderList() {
+listContainer.innerHTML = '';
+
+items.forEach((name, index) => {
+
+
+const div = document.createElement('div');
+div.className = 'list-item';
+div.innerHTML = `
+<span class="title">${name}</span>
+
+
+`;
+
+div.onclick = () => openDetail(name);
+listContainer.appendChild(div);
+
+// 渐次入场动画
+setTimeout(() => {
+div.classList.add('show');
+}, index * 50); 
+});
+}
+
+function openDetail(name) {
+document.getElementById('overlay-title').innerText = name;
+//document.getElementById('detail-heading').innerText = `Album: ${name}`;
+
+
+overlaycontentmainz.replaceChildren(); 
+//if(albumData[name]){
+//alert(JSON.stringify(albumData[name]))
+//renderAlbum(albumData[name]);
+
+  
+//}
+manager.getAllFromStore(name).then(resz => {
+    //alert(JSON.stringify(resz));
+    
+    renderAlbum(resz)
+    //alert((resz.length));
+    // 在这里执行后续逻辑
+}).catch(err => {
+        alert("捕获到错误:"+err);
+    });
+
+overlay.classList.add('active');
+document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+
+overlay.classList.remove('active');
+document.body.style.overflow = 'auto';
+}
+
+renderList();
+
+
+
+
+//---------------------------------------------------------------------------------
+
+closeBtn.onclick = () => {
+draggable.disableTouch()
+modal.style.display = 'none';
+document.body.style.overflow = '';
+};
+
+modal.onclick = (e) => {
+if (e.target === modal) {
+modal.style.display = 'none';
+document.body.style.overflow = '';
+}
+};
+//alert(2)
+//alert(3)
+// 假设这是你之前定义的保存按钮
+$$$('overlay-content-main').addEventListener('click', (e) => {
+// 找到最近的 .album-item 祖先元素（处理点击到图片或文字的情况）
+const item = e.target.closest('.album-item');
+
+if (!item) return; // 如果点击的不是 album-item 内部，直接返回
+
+// 逻辑 A：如果点击的是图片，触发模态框
+if (e.target.classList.contains('album-img')) {
+const modal = document.getElementById('image-modal');
+const modalImg = document.getElementById('modal-img');
+const modalDesc = document.getElementById('modal-desc');
+const imgz = item.querySelector('.album-img');
+const inputz = item.querySelector('.img-input-desc');
+modal.style.display = 'flex';
+modalImg.src = imgz.src;
+modalDesc.textContent = inputz.value;
+document.body.style.overflow = 'hidden';
+
+// 你的 draggable 逻辑
+if (typeof draggable !== 'undefined') {
+draggable.enableTouch();
+draggable.real_transform();
+}
+}
+
+// 逻辑 B：处理你之前的 alert(3) 逻辑
+// 注意：点击 input 框时可能不希望触发这个，可以做判断
+if (e.target.tagName == 'INPUT') {
+console.log('点击了容器，索引为:', item.dataset.positionz);
+indexy=item.dataset.positionz;
+// alert(item.dataset.positionz); 
+}
+});
+
+
+
+const existing = document.getElementById('div_save');
+
+// 只有当不存在时才执行添加
+if (parent && !existing) {
+const div_save_ele = tag('button', {
+id: 'div_savez',
+className: 'div_save',
+innerHTML:'save'
+});
+
+var position_svg=`
+<?xml version="1.0" encoding="utf-8"?><!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
+<svg width="30px" height="30px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 16.01L4.01 15.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 20.01L4.01 19.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 8.01L4.01 7.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 4.01L4.01 3.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 12.01L4.01 11.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 12.01L12.01 11.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 20.01L8.01 19.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 20.01L12.01 19.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M16 20.01L16.01 19.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 20.01L20.01 19.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 16.01L20.01 15.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 12.01L20.01 11.9989" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 8.01L20.01 7.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 4.01L20.01 3.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M16 4.01L16.01 3.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 4.01L12.01 3.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 4.01L8.01 3.99889" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`
+const div_position_ele = tag('button', {
+id: 'div_positionz',
+className: 'div_position',
+innerHTML:position_svg
+});
+let upload_svg=`
+<svg width="30px" height="30px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<text x="12" y="13.2" 
+fill="#fff" 
+font-size="7.8" 
+font-family="Arial, sans-serif" 
+font-weight="900" 
+text-anchor="middle" 
+dominant-baseline="middle">
+upload
+</text>
+</svg>
+`
+let download_svg=`
+<svg width="30px" height="30px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<text x="12" y="13.2" 
+fill="#fff" 
+font-size="7.8" 
+font-family="Arial, sans-serif" 
+font-weight="900" 
+text-anchor="middle" 
+dominant-baseline="middle">
+export
+</text>
+</svg>
+`
+const div_upload_ele = tag('button', {
+id: 'div_uploadz',
+className: 'div_upload',
+innerHTML:upload_svg
+});
+const div_download_ele = tag('button', {
+id: 'div_downloadz',
+className: 'div_download',
+innerHTML:download_svg
+});
+
+  const input_file_ele = tag('input', {
+    type:'file' ,
+    id: 'fileInput'
+    
+  });
+
+$$$('overlay-headerz').append(div_save_ele,div_position_ele,div_upload_ele,div_download_ele)
+document.body.append(input_file_ele)
+//---------------------------------------------------------------------------------
+async function run(dataz) {
+// 1. 提取所有 Key 用于创建 Store
+const albumKeys = Object.keys(dataz);
+
+// 2. 初始化数据库
+//alert(albumKeys)
+var  resz= await manager.deleteDatabase();
+alert("del database"+resz)
+
+
+
+// 3. 执行分类导入
+if(! albumKeys.includes("0")){
+  await manager.init(albumKeys);
+  //alert(JSON.stringify(albumKeys))
+ manager.importAllAlbums(dataz).then(resz => {
+    alert("upload"+resz)
+}).catch(err => {
+        alert("捕获到错误:"+err);
+    });
+//
+}
+  
+}
+
+async function triggerDownload() {
+    try {
+       
+        const blob = await manager.exportBackup();
+     //  alert(1) 
+
+        
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        // 文件名包含当前日期，方便管理
+        a.download = `backup_${new Date().toLocaleDateString()}.json`;
+        a.click();
+        
+        // 释放内存
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        console.error("导出失败:", err);
+    }
+}
+
+
+
+
+  $$$('fileInput').onchange = (e) => {
+        //alert(1)
+        //const file = input.files[0];
+        const file = e.target.files[0];
+        let inputElement=e.target
+        if (!file) return;
+        //alert(2)
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+              //alert(1)
+                const data = JSON.parse(e.target.result);
+              //  if (!Array.isArray(data)) throw new Error("无效的备份文件格式");
+              //alert(e.target.result)
+              run(data).catch((e)=>{
+              alert("run catch" +JSON.stringify(e))
+              });
+              inputElement.value = ""; // 清空 input
+                //const transaction = db.transaction([STORE_NAME], "readwrite");
+                //const store = transaction.objectStore(STORE_NAME);
+
+                /*data.forEach(item => {
+                    // 删除旧 ID 以免冲突（或者保留，取决于需求）
+                    delete item.id; 
+                    store.add(item);
+                });*/
+
+               // transaction.oncomplete = () => {
+                  //  alert("数据导入成功！");
+                    //renderList();
+                    
+              //  };
+            } catch (err) {
+                alert("导入失败: " + err.message);
+            }
+        };
+        reader.readAsText(file);
+  };
+
+
+$$$('div_savez').onclick = async (e) => {
+
+const saveData = []; // 用于存储所有图片数据的数组
+
+// 1. 选中所有的卡片容器
+const allItems = document.querySelectorAll('.album-item');
+const currentCategory = $$$('overlay-title').innerText; // 获取当前分类名，如 'androidx'
+    
+allItems.forEach((itemWrapper) => {
+// 2. 在当前的容器内寻找 img 和 input
+const img = itemWrapper.querySelector('.album-img');
+const input = itemWrapper.querySelector('.img-input-desc');
+const dbId = itemWrapper.dataset.id; // 从 dataset 获取 ID
+const dbpositionz= itemWrapper.dataset.dbpositionz; // 从 dataset 获取 ID
+        
+if (img && input) {
+// 3. 提取数据
+if(input.value ){
+saveData.push({
+imgpath: img.getAttribute('src'), // 获取图片路径
+desc: input.value,              // 获取用户输入的最新的描述文字
+category: currentCategory ,
+id: Number(dbId),          // 必须转回数字，因为 dataset 是字符串
+position:dbpositionz
+// 如果你有 position 字段，记得也带上，否则 put 会覆盖掉它
+
+  
+  
+});
+}
+}
+});
+
+    if (saveData.length === 0) return;
+
+    try {
+        await manager.updateAll(currentCategory, saveData);
+        alert('已成功保存 ' + saveData.length + ' 条数据到数据库');
+    } catch (err) {
+        console.error(err);
+        alert('保存失败，请查看控制台');
+    }
+
+// 4. 执行保存操作（例如打印到控制台或发送给服务器）
+//console.log('准备保存的数据：', saveData);
+
+// 这里可以调用你的 API
+// saveToServer(saveData);
+//alert(JSON.stringify(saveData))
+//alert('保存成功！已获取 ' + saveData.length + ' 条数据');
+
+}
+
+
+$$$('div_positionz').onclick = (e) => {
+//   alert(1)
+const box = document.getElementById('sensebox-position');
+box.classList.add('active-position');
+$$$('row1_display').innerHTML=` from:[${indexy}]`
+//alert(2)
+
+
+}
+$$$('closeBtn-position').onclick = () => {
+$$$('sensebox-position').classList.remove('active-position');
+};
+$$$('div_uploadz').onclick = (e) => {
+$$$('fileInput').click();
+}
+$$$('div_downloadz').onclick = (e) => {
+      
+        triggerDownload().catch((e)=>{
+              alert(JSON.stringify(e))
+              });
+}
+$$$('submitBtn-position').onclick = async () => {
+    const targetIdx = parseInt($$$('input-position-id').value); // 用户输入的目标位置 (0, 1, 2...)
+    const currentStore = $$$('overlay-title').innerText; // 获取当前分类名
+  //  alert(currentStore)
+  //  alert(targetIdx)
+    // 我们需要知道当前被选中的图片 ID 是什么
+    // 假设你在点击图片时已经把对应的 item 对象存到了 indexy 相关的上下文中
+    // 这里需要获取对应 indexy 处的 DOM 元素的 data-id
+   
+    const targetItemEle = document.querySelectorAll('.album-item')[indexy];
+    if (!targetItemEle) return alert("未选中图片");
+    
+    const movingId = parseInt(targetItemEle.dataset.id);
+//alert(movingId)
+    try {
+        await manager.moveItem(currentStore, movingId, targetIdx);
+        // 移动完成后，关闭弹窗并重新刷新列表
+        $$$('sensebox-position').classList.remove('active-position');
+        openDetail(currentStore); // 重新加载有序数据并渲染
+    } catch (e) {
+        alert("移动失败: " + e);
+    }
+};
+
+
+
+
+
+
+
+}
+
+
+
+
+// 只有在用户与页面产生过交互（点击、输入）后，此拦截才会生效
+window.addEventListener('beforeunload', (event) => {
+    // 现代浏览器不再支持自定义文字，只能触发系统默认提示
+    event.preventDefault();
+    event.returnValue = ''; 
+});
+
+
+</script>
+
+</body>
+</html>
